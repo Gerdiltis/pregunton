@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { rpc, supabase } from '../lib/supabase'
-import { CopyLink, Dialog, formatCode, joinUrl, Logo, QR } from '../components/ui'
+import { Mix } from '../components/pixel'
+import { Code, CopyLink, Dialog, formatCode, joinUrl, Logo, QR } from '../components/ui'
 
 interface Row { id: string; name: string; join_code: string; slides: { count: number }[]; sessions: { phase: string }[] }
 
@@ -32,7 +33,7 @@ export default function Dashboard() {
 
   return <main className="wide">
     <header className="row between"><Logo /><button className="btn quiet" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Salir</button></header>
-    <div className="row between"><h1>Tus presentaciones</h1><button className="btn primary" onClick={() => setCreating(true)}>Crear presentación</button></div>
+    <div className="row between"><h1>Tus <Mix>presentaciones</Mix></h1><button className="btn primary" onClick={() => setCreating(true)}>Crear presentación</button></div>
     <p role="alert" className="error">{error}</p>
     {rows?.length === 0 && <div className="empty"><p>Aún no tienes ninguna. Crea la primera y añade un quiz o una encuesta.</p></div>}
     <ul className="list">{rows?.map(r => {
@@ -50,7 +51,7 @@ export default function Dashboard() {
       <form onSubmit={create} className="stack"><label>Nombre<input name="name" maxLength={120} required autoFocus /></label>
         <div className="row end"><button type="button" className="btn" onClick={() => setCreating(false)}>Cancelar</button><button className="btn primary">Crear</button></div></form></Dialog>}
     {sharing && <Dialog title={`Compartir «${sharing.name}»`} onClose={() => setSharing(undefined)}>
-      <div className="share"><QR code={sharing.join_code} /><p className="big-code">{formatCode(sharing.join_code)}</p><p className="url">{joinUrl(sharing.join_code)}</p></div>
+      <div className="share"><QR code={sharing.join_code} /><Code code={sharing.join_code} /><p className="url">{joinUrl(sharing.join_code)}</p></div>
       <div className="row end"><CopyLink code={sharing.join_code} /><button className="btn primary" onClick={() => setSharing(undefined)}>Cerrar</button></div></Dialog>}
     {deleting && <Dialog title={`¿Borrar «${deleting.name}»?`} onClose={() => setDeleting(undefined)}>
       <p>Se borrarán también sus preguntas, sesiones y respuestas. No se puede deshacer.</p>

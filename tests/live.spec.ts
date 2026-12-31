@@ -16,6 +16,7 @@ const test = base.extend<object, { app: B & { origin: string } }>({
 
 async function login(page: Page, app: B & { origin: string }) {
   await page.goto(`${app.origin}/#/admin`)
+  await shot(page, 'acceso')
   await page.getByLabel('Email').fill(app.email); await page.getByLabel('Contraseña').fill(app.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
@@ -63,7 +64,7 @@ test('clase completa: crear, compartir, jugar, podio y borrar', async ({ page, b
     const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage()
     p.on('pageerror', e => errors.push(e.message)); await p.goto(url); return { nick, c, p }
   }))
-  await expect(kids[0].p.getByText('Esperando al profesor')).toBeVisible()
+  await expect(kids[0].p.getByText('Esperando al profesor')).toBeVisible(); await shot(kids[0].p, 'alumno-espera')
   await row.getByRole('link', { name: 'Presentar' }).click()
   for (const k of kids) { await k.p.getByRole('textbox').fill(k.nick, { timeout: 15000 }); await k.p.getByRole('button', { name: 'Entrar' }).click(); await expect(k.p.getByText('Ya estás dentro')).toBeVisible() }
   await expect(page.locator('.chips li')).toHaveCount(3); await fits(page, '.lobby'); await fits(page, 'footer'); await shot(page, 'sala')
@@ -92,7 +93,7 @@ test('clase completa: crear, compartir, jugar, podio y borrar', async ({ page, b
   await expect(page.getByText('Podio final')).toBeVisible(); await shot(page, 'podio')
   await expect(ana.p.getByRole('heading', { name: 'Final' })).toBeVisible(); await shot(ana.p, 'alumno-final')
   await ana.p.getByRole('link', { name: 'Ver mis respuestas' }).click()
-  await expect(ana.p.locator('.history li')).toHaveCount(2)
+  await expect(ana.p.locator('.history li')).toHaveCount(2); await shot(ana.p, 'alumno-historial')
 
   await page.getByRole('link', { name: 'Volver al panel' }).click(); await expect(row).toBeVisible(); await shot(page, 'panel')
   await row.getByRole('button', { name: 'Borrar' }).click()

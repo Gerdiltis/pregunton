@@ -21,7 +21,7 @@ export function useServerNow(active: boolean) {
   return now
 }
 
-export function listen(session: string, shard: number, onState: (s: LiveState) => void, onReady: () => void) {
+export function listen(session: string, shard: number | string, onState: (s: LiveState) => void, onReady: () => void) {
   const channel = supabase.channel(`s:${session}:${shard}`, { config: { private: true } })
   let gone = false
   channel.on('broadcast', { event: 'state' }, m => onState(m.payload as LiveState))

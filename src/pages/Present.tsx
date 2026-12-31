@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { rpc, supabase } from '../lib/supabase'
-import { pushToAll, syncClock, useServerNow } from '../lib/realtime'
+import { listen, pushToAll, syncClock, useServerNow } from '../lib/realtime'
 import { LETTERS, type HostState } from '../lib/types'
-import { Bars, Board, CopyLink, Dialog, formatCode, joinUrl, Logo, QR, Question } from '../components/ui'
+import { Mix } from '../components/pixel'
+import { Bars, Board, Code, CopyLink, Dialog, formatCode, joinUrl, Logo, QR, Question } from '../components/ui'
 
 export default function Present() {
   const { id } = useParams()
@@ -38,6 +39,10 @@ export default function Present() {
     timer = window.setTimeout(tick, 1000)
     return () => { stop = true; clearTimeout(timer) }
   }, [state?.session_id, ended, refresh])
+
+  // La primera conexión del día prepara el tiempo real en Supabase: que sea la del profesor.
+  const live = state?.session_id
+  useEffect(() => live && !ended ? listen(live, 'profesor', () => {}, () => {}) : undefined, [live, ended])
 
   const advance = useCallback(async (end = false) => {
     if (!state) return
@@ -75,7 +80,7 @@ export default function Present() {
     <main>
       {phase === 'lobby' && <div className="lobby">
         <div className="share"><QR code={code} size={360} /><CopyLink code={code} /></div>
-        <div><h1>Escanea el QR o entra en</h1><p className="url">{joinUrl(code).replace(/^https?:\/\//, '')}</p><p className="big-code">{formatCode(code)}</p>
+        <div><h1>Escanea el <i>QR</i> o entra en</h1><p className="url">{joinUrl(code).replace(/^https?:\/\//, '')}</p><Code code={code} />
           <ul className="chips" aria-label="Participantes">{state.participants.map(p => <li key={p.id}>{p.nickname}</li>)}</ul>
           {!state.participants.length && <p className="muted">Esperando a los primeros participantes…</p>}</div></div>}
       {counting && <div className="countdown"><p>Pregunta {slide!.index + 1} de {slide!.total}</p><strong>{Math.max(1, Math.ceil((starts - now) / 1000))}</strong></div>}
@@ -83,8 +88,8 @@ export default function Present() {
         <ul className="answers">{slide.options.map((o, i) => <li key={i} className={`c${i}`}><span className="letter">{LETTERS[i]}</span>{o}</li>)}</ul>
         <p className="answered"><b>{state.answered}</b> de {state.participants.length} han respondido</p></>}
       {phase === 'results' && slide && <><Question text={slide.question} /><Bars state={state} /></>}
-      {phase === 'leaderboard' && <><h1>Clasificación</h1><Board top={state.top ?? []} /></>}
-      {ended && (state.scored ? <><h1>Podio final</h1><Board top={state.top ?? []} podium /></> : <h1 className="thanks">Gracias por participar</h1>)}
+      {phase === 'leaderboard' && <><h1><Mix>Clasificación</Mix></h1><Board top={state.top ?? []} /></>}
+      {ended && (state.scored ? <><h1><Mix>Podio final</Mix></h1><Board top={state.top ?? []} podium /></> : <h1 className="thanks"><Mix>Gracias por participar</Mix></h1>)}
     </main>
     <footer className="row between">
       {ended ? <Link className="btn" to="/admin">Volver al panel</Link> : <button className="btn quiet" onClick={() => setEnding(true)}>Terminar sesión</button>}

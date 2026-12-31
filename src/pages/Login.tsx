@@ -11,7 +11,7 @@ export default function Login() {
     setBusy(false)
     if (error) setError(error.code === 'invalid_credentials' ? 'El email o la contraseña no coinciden.' : 'No se ha podido entrar. Vuelve a intentarlo.')
   }
-  return <main className="narrow"><Logo /><h1>Acceso del profesor</h1>
+  return <main className="narrow"><Logo /><h1>Acceso del <i>profesor</i></h1>
     <form onSubmit={submit} className="stack">
       <label>Email<input name="email" type="email" autoComplete="username" required autoFocus /></label>
       <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>

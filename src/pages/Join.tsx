@@ -4,6 +4,7 @@ import { AppError, rpc } from '../lib/supabase'
 import { listen, syncClock, useServerNow } from '../lib/realtime'
 import { addHistory, getNickname, getToken, setNickname, setToken } from '../lib/guest'
 import { LETTERS, type GuestState, type LiveState, type Me } from '../lib/types'
+import { Mix } from '../components/pixel'
 import { Bars, Board, Logo, Question } from '../components/ui'
 
 type Room = { name: string; open: boolean } | null
@@ -108,11 +109,11 @@ function JoinCode({ code }: { code: string }) {
         <input id="nick" name="nick" maxLength={24} autoComplete="nickname" defaultValue={getNickname()} required autoFocus />
         <p className="muted">Se verá en la pantalla de clase. No hace falta tu nombre completo.</p>
         <button className="btn primary big" disabled={busy}>Entrar</button></form>
-        : <div className="wait"><h1>Esperando al profesor</h1><p>La sesión se abrirá aquí sola. No cierres esta página.</p></div>}</>)
+        : <div className="wait"><h1><Mix>Esperando al profesor</Mix></h1><p>La sesión se abrirá aquí sola. No cierres esta página.</p></div>}</>)
   }
 
   const { slide, phase } = state
-  if (phase === 'lobby') return shell(<div className="wait"><h1>Ya estás dentro</h1><p>Tu apodo aparece en la pantalla. La primera pregunta llegará aquí.</p></div>)
+  if (phase === 'lobby') return shell(<div className="wait"><h1><Mix>Ya estás dentro</Mix></h1><p>Tu apodo aparece en la pantalla. La primera pregunta llegará aquí.</p></div>)
   if (phase === 'question' && slide) {
     const starts = Date.parse(state.starts_at!), ends = Date.parse(state.ends_at!)
     if (now < starts) return shell(<div className="countdown"><p>Pregunta {slide.index + 1} de {slide.total}</p><strong>{Math.max(1, Math.ceil((starts - now) / 1000))}</strong></div>)
@@ -128,7 +129,7 @@ function JoinCode({ code }: { code: string }) {
     <h2>{slide.question}</h2><Bars state={state} mine={me.choice} /></>)
   const place = <div className="place"><span>{ended ? 'Has quedado en el puesto' : 'Vas en el puesto'}</span><strong>{me.rank}</strong><span>{me.score} puntos</span></div>
   if (phase === 'leaderboard') return shell(<>{place}<Board top={state.top ?? []} /></>)
-  return shell(<>{state.scored ? <><h1>Final</h1>{place}<Board top={state.top ?? []} podium /></> : <h1>Gracias por participar</h1>}
+  return shell(<>{state.scored ? <><h1><Mix>Final</Mix></h1>{place}<Board top={state.top ?? []} podium /></> : <h1><Mix>Gracias por participar</Mix></h1>}
     {room?.open && <button className="btn primary big" onClick={() => leave('')}>Unirme a la nueva sesión</button>}
     <Link to="/">Ver mis respuestas</Link></>)
 }

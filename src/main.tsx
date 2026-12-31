@@ -2,10 +2,12 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource/atkinson-hyperlegible/400.css'
-import '@fontsource/atkinson-hyperlegible/700.css'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
+import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/geist-mono'
 import './styles.css'
+import { Deco } from './components/pixel'
 import { supabase } from './lib/supabase'
 import Home from './pages/Home'
 import Join from './pages/Join'
@@ -25,7 +27,7 @@ function Admin() {
   return session ? <Outlet /> : <Login />
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><Routes>
+createRoot(document.getElementById('root')!).render(<StrictMode><Deco /><HashRouter><Routes>
   <Route path="/" element={<Home />} />
   <Route path="/j/:code" element={<Join />} />
   <Route path="/admin" element={<Admin />}>
