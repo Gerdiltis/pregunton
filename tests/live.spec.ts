@@ -1,46 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
-import { localBackend } from './backend.mjs'
-
-type B = Awaited<ReturnType<typeof localBackend>>
-const test = base.extend<object, { app: B & { origin: string } }>({
-  app: [async ({}, use, info) => {
-    const b = await localBackend(), port = 5200 + info.workerIndex
-    const p = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
-      { env: { ...process.env, VITE_SUPABASE_URL: b.url, VITE_SUPABASE_PUBLISHABLE_KEY: b.key }, stdio: 'ignore', detached: true })
-    const origin = `http://127.0.0.1:${port}`
-    await expect.poll(() => fetch(origin).then(r => r.ok, () => false), { timeout: 20000 }).toBe(true)
-    await use({ ...b, origin }); process.kill(-p.pid!)
-  }, { scope: 'worker' }],
-})
-
-async function login(page: Page, app: B & { origin: string }) {
-  await page.goto(`${app.origin}/#/admin`)
-  await shot(page, 'acceso')
-  await page.getByLabel('Email').fill(app.email); await page.getByLabel('Contraseña').fill(app.password)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-}
-async function create(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Crear presentación' }).click()
-  await page.getByLabel('Nombre').fill(name)
-  await page.getByRole('button', { name: 'Crear', exact: true }).click()
-}
-async function fill(page: Page, n: number, q: string, opts: string[], correct?: string) {
-  const s = page.getByRole('listitem', { name: `Pregunta ${n}` })
-  await s.getByLabel('Pregunta', { exact: true }).fill(q)
-  for (const [i, o] of opts.entries()) await s.getByLabel(`Opción ${'ABCDEF'[i]}`, { exact: true }).fill(o)
-  if (correct) await s.locator('.option').filter({ has: page.getByLabel(`Opción ${correct}`, { exact: true }) }).getByRole('radio').check()
-  await s.getByLabel('Tiempo').selectOption('30')
-}
-const shot = async (p: Page, n: string) => {
-  // Nada puede quedar fuera de la pantalla a lo ancho.
-  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n} se desborda`).toBe(true)
-  await p.screenshot({ path: `test-results/shots/${n}.png` })
-}
-const fits = async (p: Page, sel: string) => {
-  const b = (await p.locator(sel).first().boundingBox())!, v = p.viewportSize()!
-  expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height, `${sel} no cabe`).toBe(true)
-}
+import { create, expect, fill, fits, login, shot, test } from './app'
 
 test('clase completa: crear, compartir, jugar, podio y borrar', async ({ page, browser, app }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
@@ -49,10 +7,12 @@ test('clase completa: crear, compartir, jugar, podio y borrar', async ({ page, b
   await login(page, app); await create(page, name)
   await page.getByRole('button', { name: 'Añadir quiz' }).click()
   await fill(page, 1, '¿Qué planeta es el más grande?', ['Marte', 'Júpiter'], 'B')
+  await page.getByRole('listitem', { name: 'Pregunta 1' }).getByText('Anillo').click()
   await page.getByRole('button', { name: 'Añadir encuesta' }).click()
   await fill(page, 2, '¿Cómo ha ido la clase?', ['Bien', 'Regular'])
+  await page.getByRole('listitem', { name: 'Pregunta 2' }).getByText('Columnas').click()
   await expect(page.getByRole('status')).toHaveText('Guardado'); await shot(page, 'editor')
-  await page.reload(); await expect(page.getByLabel('Opción B', { exact: true }).first()).toHaveValue('Júpiter')
+  await page.reload(); await expect(page.getByLabel('Opción B', { exact: true }).first()).toHaveValue('Júpiter'); await expect(page.getByRole('radio', { name: 'Anillo' }).first()).toBeChecked()
   await page.getByRole('link', { name: 'Volver al panel' }).click()
   const row = page.getByRole('listitem').filter({ hasText: name })
   await row.getByRole('button', { name: 'Compartir' }).click(); await shot(page, 'compartir')
@@ -81,20 +41,22 @@ test('clase completa: crear, compartir, jugar, podio y borrar', async ({ page, b
   await noa.c.setOffline(true); await noa.p.waitForTimeout(1500); await noa.c.setOffline(false)
   await noa.p.getByRole('button', { name: 'Júpiter' }).click()
 
-  await expect(page.getByText('Correcta')).toBeVisible({ timeout: 9000 }); await shot(page, 'resultados')
+  await expect(page.getByText('Correcta')).toBeVisible({ timeout: 9000 }); await expect(page.locator('.donut')).toBeVisible(); await fits(page, '.figure'); await fits(page, 'footer'); await shot(page, 'resultados')
   await expect(ana.p.getByText('¡Correcta!')).toBeVisible(); await expect(luis.p.getByText('Incorrecta')).toBeVisible()
-  await expect(noa.p.getByText('¡Correcta!')).toBeVisible({ timeout: 13000 }); await shot(ana.p, 'alumno-resultado')
+  await expect(noa.p.getByText('¡Correcta!')).toBeVisible({ timeout: 13000 }); await expect(ana.p.locator('.donut')).toBeVisible(); await shot(ana.p, 'alumno-resultado')
   await page.getByRole('button', { name: 'Ver clasificación' }).click()
   await expect(page.locator('.board li').first()).toContainText('Ana'); await expect(page.locator('.board li').last()).toContainText('Luis')
   await page.getByRole('button', { name: 'Siguiente pregunta' }).click()
   for (const k of kids) await k.p.getByRole('button', { name: 'Bien' }).click({ timeout: 14000 })
-  await expect(page.getByText('3 · 100 %')).toBeVisible({ timeout: 9000 })
+  await expect(page.getByText('3 · 100 %')).toBeVisible({ timeout: 9000 }); await expect(page.locator('.columns')).toBeVisible(); await fits(page, 'footer'); await shot(page, 'columnas')
   await page.getByRole('button', { name: 'Ver final' }).click()
   await expect(page.getByText('Podio final')).toBeVisible(); await shot(page, 'podio')
   await expect(ana.p.getByRole('heading', { name: 'Final' })).toBeVisible(); await shot(ana.p, 'alumno-final')
   await ana.p.getByRole('link', { name: 'Ver mis respuestas' }).click()
   await expect(ana.p.locator('.history li')).toHaveCount(2); await shot(ana.p, 'alumno-historial')
 
+  await page.getByRole('link', { name: 'Ver resultados' }).click()
+  await expect(page.locator('.stats')).toContainText('67 %'); await expect(page.getByRole('row')).toHaveCount(4)
   await page.getByRole('link', { name: 'Volver al panel' }).click(); await expect(row).toBeVisible(); await shot(page, 'panel')
   await row.getByRole('button', { name: 'Borrar' }).click()
   await page.getByRole('button', { name: 'Borrar presentación' }).click()

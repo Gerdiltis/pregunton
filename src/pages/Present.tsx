@@ -4,7 +4,8 @@ import { rpc, supabase } from '../lib/supabase'
 import { listen, pushToAll, syncClock, useServerNow } from '../lib/realtime'
 import { LETTERS, type HostState } from '../lib/types'
 import { Mix } from '../components/pixel'
-import { Bars, Board, Code, CopyLink, Dialog, formatCode, joinUrl, Logo, QR, Question } from '../components/ui'
+import { Chart } from '../components/charts'
+import { Board, Code, CopyLink, Dialog, formatCode, joinUrl, Logo, QR, Question } from '../components/ui'
 
 export default function Present() {
   const { id } = useParams()
@@ -87,12 +88,12 @@ export default function Present() {
       {phase === 'question' && !counting && slide && <><Question text={slide.question} value={left} fraction={Math.min(1, Math.max(0, (ends - now) / (ends - starts)))} />
         <ul className="answers">{slide.options.map((o, i) => <li key={i} className={`c${i}`}><span className="letter">{LETTERS[i]}</span>{o}</li>)}</ul>
         <p className="answered"><b>{state.answered}</b> de {state.participants.length} han respondido</p></>}
-      {phase === 'results' && slide && <><Question text={slide.question} /><Bars state={state} /></>}
+      {phase === 'results' && slide && <><Question text={slide.question} /><Chart chart={slide.chart} quiz={slide.type === 'quiz'} options={slide.options} counts={state.counts ?? []} correct={state.correct} /></>}
       {phase === 'leaderboard' && <><h1><Mix>Clasificación</Mix></h1><Board top={state.top ?? []} /></>}
       {ended && (state.scored ? <><h1><Mix>Podio final</Mix></h1><Board top={state.top ?? []} podium /></> : <h1 className="thanks"><Mix>Gracias por participar</Mix></h1>)}
     </main>
     <footer className="row between">
-      {ended ? <Link className="btn" to="/admin">Volver al panel</Link> : <button className="btn quiet" onClick={() => setEnding(true)}>Terminar sesión</button>}
+      {ended ? <div className="row"><Link className="btn" to="/admin">Volver al panel</Link>{state.starts_at && <Link className="btn" to={`/admin/resultados/${id}?s=${state.session_id}`}>Ver resultados</Link>}</div> : <button className="btn quiet" onClick={() => setEnding(true)}>Terminar sesión</button>}
       <p role="alert" className="error">{error}</p>
       {ended ? <button className="btn primary" onClick={() => void open()}>Presentar otra vez</button>
         : <button className="btn primary big" disabled={busy || counting} onClick={() => void advance()}>{nextLabel}</button>}

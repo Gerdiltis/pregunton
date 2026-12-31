@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toCanvas } from 'qrcode'
 import { Mark, Mix } from './pixel'
-import { LETTERS, type LiveState, type Ranked } from '../lib/types'
+import type { Ranked } from '../lib/types'
 
 export const joinUrl = (code: string) => `${location.origin}${location.pathname}#/j/${code}`
 export const formatCode = (c: string) => `${c.slice(0, 3)} ${c.slice(3)}`
@@ -45,23 +45,6 @@ export function Question({ text, value, fraction }: { text: string; value?: numb
   return <div className={`question ${clean.length > 90 ? 'long' : ''} ${value !== undefined && value <= 5 ? 'urgent' : ''}`}>
     <Mark open /><h1>{clean}</h1><Mark value={value} fraction={fraction} />
   </div>
-}
-
-export function Bars({ state, mine }: { state: LiveState; mine?: number | null }) {
-  const counts = state.counts ?? [], total = counts.reduce((a, b) => a + b, 0)
-  const quiz = state.slide?.type === 'quiz'
-  return <ul className="bars">
-    {state.slide?.options.map((o, i) => {
-      const pct = total ? Math.round(((counts[i] ?? 0) / total) * 100) : 0
-      const right = quiz && state.correct === i
-      return <li key={i} className={`c${i} ${quiz && !right ? 'dim' : ''}`}>
-        <span className="letter">{LETTERS[i]}</span>
-        <div><div className="bar-label"><span>{o}{right && <b className="tag ok">Correcta</b>}{mine === i && <b className="tag">Tu respuesta</b>}</span>
-          <span className="num">{counts[i] ?? 0} · {pct} %</span></div>
-          <div className="track"><i style={{ width: `${pct}%` }} /></div></div>
-      </li>
-    })}
-  </ul>
 }
 
 export function Board({ top, podium }: { top: Ranked[]; podium?: boolean }) {

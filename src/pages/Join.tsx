@@ -5,7 +5,8 @@ import { listen, syncClock, useServerNow } from '../lib/realtime'
 import { addHistory, getNickname, getToken, setNickname, setToken } from '../lib/guest'
 import { LETTERS, type GuestState, type LiveState, type Me } from '../lib/types'
 import { Mix } from '../components/pixel'
-import { Bars, Board, Logo, Question } from '../components/ui'
+import { Chart } from '../components/charts'
+import { Board, Logo, Question } from '../components/ui'
 
 type Room = { name: string; open: boolean } | null
 
@@ -126,7 +127,7 @@ function JoinCode({ code }: { code: string }) {
   if (phase === 'results' && slide) return shell(<>
     {slide.type === 'quiz' && <div className={`verdict ${me.correct ? 'ok' : 'no'}`} role="status"><strong>{me.correct ? '¡Correcta!' : me.choice === null ? 'Sin respuesta' : 'Incorrecta'}</strong>
       <span>{me.correct ? `+${me.points} puntos` : `Era: ${slide.options[state.correct!]}`}</span></div>}
-    <h2>{slide.question}</h2><Bars state={state} mine={me.choice} /></>)
+    <h2>{slide.question}</h2><Chart chart={slide.chart} quiz={slide.type === 'quiz'} options={slide.options} counts={state.counts ?? []} correct={state.correct} mine={me.choice} /></>)
   const place = <div className="place"><span>{ended ? 'Has quedado en el puesto' : 'Vas en el puesto'}</span><strong>{me.rank}</strong><span>{me.score} puntos</span></div>
   if (phase === 'leaderboard') return shell(<>{place}<Board top={state.top ?? []} /></>)
   return shell(<>{state.scored ? <><h1><Mix>Final</Mix></h1>{place}<Board top={state.top ?? []} podium /></> : <h1><Mix>Gracias por participar</Mix></h1>}

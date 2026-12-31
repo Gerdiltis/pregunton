@@ -43,6 +43,7 @@ export default function Dashboard() {
         <div className="row">
           <Link className="btn primary" to={`/admin/presentar/${r.id}`}>{open ? 'Continuar' : 'Presentar'}</Link>
           <Link className="btn" to={`/admin/editar/${r.id}`}>Editar</Link>
+          <Link className="btn" to={`/admin/resultados/${r.id}`}>Resultados</Link>
           <button className="btn" onClick={() => setSharing(r)}>Compartir</button>
           <button className="btn danger" onClick={() => setDeleting(r)}>Borrar</button>
         </div></li>

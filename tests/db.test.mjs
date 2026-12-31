@@ -7,7 +7,9 @@ import assert from 'node:assert/strict'
 const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b'
 const C = '00000000-0000-0000-0000-00000000000c'
 const uid = () => crypto.randomUUID()
-let db
+let db, old
+const migration = n => readFileSync(new URL(`../supabase/migrations/${n}.sql`, import.meta.url), 'utf8')
+const results = sid => val(as('authenticated', A, 'select session_results($1)', [sid]))
 const as = async (role, user, sql, args = []) => {
   await db.exec(`reset role; select set_config('test.uid', '${user ?? ''}', false); set role ${role}`)
   try { return (await db.query(sql, args)).rows } finally { await db.exec('reset role') }
@@ -43,14 +45,18 @@ before(async () => {
     create function realtime.send(p jsonb, e text, t text, priv boolean) returns void language sql as $$insert into realtime.messages values('broadcast',t,p)$$;
     grant usage on schema auth, realtime, public to anon, authenticated;
     grant all on realtime.messages to anon, authenticated;`)
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261231000000_init.sql', import.meta.url), 'utf8'))
+  await db.exec(migration('20261231000000_init'))
   await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'); insert into profiles values('${A}','admin'),('${B}','creator')`)
+  // Una clase anterior a la segunda migración, para comprobar que se conserva.
+  const s = quiz(); old = { s, ...await live([s, quiz()]) }
+  const t = await old.join('Ana'); await old.next(); await old.begin(); await answer(t, s.id, 1); await old.next()
+  await db.exec(migration('20270101000000_results'))
 })
 
 test('un invitado no puede leer ninguna tabla ni usar funciones internas', async () => {
   for (const t of ['profiles', 'presentations', 'slides', 'slide_answers', 'sessions', 'participants', 'responses'])
     await assert.rejects(guest(`select * from ${t}`), /permission denied/, t)
-  for (const f of [`public_state('${A}')`, `session_scores('${A}')`, `host_state('${A}')`, `create_presentation('x')`, `push_state('${A}',0)`])
+  for (const f of [`public_state('${A}')`, `session_scores('${A}')`, `host_state('${A}')`, `create_presentation('x')`, `push_state('${A}',0)`, `session_results('${A}')`, `snapshot_slides('${A}')`])
     await assert.rejects(guest(`select ${f}`), /permission denied/, f)
 })
 test('un invitado no puede emitir avisos', async () => {
@@ -132,4 +138,30 @@ test('borrar la presentación elimina todo en cascada', async () => {
   await as('authenticated', A, 'delete from presentations where id=$1', [l.pid])
   assert.equal((await state(t)).status, 'gone')
   assert.equal((await db.query('select 1 from responses where session_id=$1', [l.sid])).rows.length, 0)
+})
+test('la migración conserva las sesiones anteriores', async () => {
+  const r = await results(old.sid)
+  assert.equal(r.slides.length, 1); assert.deepEqual(r.slides[0].counts, [0, 1])
+  assert.equal(r.participants[0].hits, 1); assert.equal(r.slides[0].chart, 'bars')
+})
+test('los resultados no cambian al editar o borrar preguntas', async () => {
+  const q = quiz({ chart: 'donut' }), p = quiz({ type: 'poll', correct: null, chart: 'columns' }), l = await live([q, p, quiz()])
+  const t = await l.join('Ana'), u = await l.join('Luis'), k = await l.join('Troll')
+  assert.equal((await l.next()).slide.chart, 'donut'); await l.begin()
+  await answer(t, q.id, 1); await answer(u, q.id, 0); await answer(k, q.id, 0)
+  const h = await val(as('authenticated', A, 'select host_state($1)', [l.sid]))
+  await as('authenticated', A, 'select kick_participant($1)', [h.participants.find(x => x.nickname === 'Troll').id])
+  await l.next(); await l.next(); await l.next(); await l.begin(); await answer(t, p.id, 0)
+  const v = await val(db.query('select version from sessions where id=$1', [l.sid]).then(r => r.rows))
+  await as('authenticated', A, 'select advance_session($1,$2,true)', [l.sid, v])
+  const before = await results(l.sid)
+  assert.equal(before.slides.length, 2) // la tercera no llegó a mostrarse
+  assert.deepEqual(before.slides.map(s => s.counts), [[1, 1], [1, 0]])
+  assert.deepEqual(before.participants.map(x => [x.nickname, x.hits]), [['Ana', 1], ['Luis', 0]])
+  assert.equal(before.responses.length, 3); assert.ok(before.responses.every(r => r.seconds >= 1 && r.seconds < 2))
+  assert.ok(before.ended_at)
+  await as('authenticated', A, 'select save_presentation($1,$2,$3)', [l.pid, 'Clase', JSON.stringify([{ ...q, question: 'Otra', options: ['x', 'y'] }])])
+  assert.deepEqual(await results(l.sid), before)
+  await assert.rejects(as('authenticated', B, 'select session_results($1)', [l.sid]), /not_allowed/)
+  assert.equal((await as('authenticated', B, 'select slides from sessions')).length, 0)
 })

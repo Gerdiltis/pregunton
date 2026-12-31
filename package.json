@@ -17,10 +17,12 @@
     "@fontsource-variable/instrument-sans": "^6.0.1",
     "@fontsource/instrument-serif": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
+    "jspdf": "^4.2.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "write-excel-file": "^4.1.24"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

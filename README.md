@@ -3,7 +3,9 @@
 Quiz y encuestas en directo para clase, de código abierto. El profesor presenta; los alumnos entran con un enlace, un QR o un código, sin crear cuenta.
 
 - Quiz con temporizador, puntos por rapidez, clasificación y podio
-- Encuestas con resultados en barras
+- Encuestas en directo
+- Gráfica a elegir en cada pregunta: barras, columnas o anillo
+- Resultados de cada sesión, con descarga en Excel (con apodos) y PDF (sin ellos)
 - Pensado para 150 alumnos a la vez en el plan gratuito de Supabase
 
 ## Desarrollo
@@ -34,7 +36,7 @@ Para añadir más profesores, crea su usuario e inserta su perfil con el rol `cr
 
 ## Datos de los alumnos
 
-En su navegador se guardan el apodo, un identificador aleatorio y su historial. En Supabase se guardan el apodo y las respuestas de cada sesión. Al borrar una presentación se eliminan también.
+En su navegador se guardan el apodo, un identificador aleatorio y su historial. En Supabase se guardan el apodo y las respuestas de cada sesión. Los resultados se conservan hasta que borres la presentación.
 
 ## Cómo funciona
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { rpc, supabase } from '../lib/supabase'
+import { ChartIcon, CHARTS } from '../components/charts'
 import { LETTERS, type EditSlide, type SlideType } from '../lib/types'
 
 const blank = (type: SlideType): EditSlide => ({
-  id: crypto.randomUUID(), type, question: '', options: ['', ''], seconds: 20, points: 1000, correct: null,
+  id: crypto.randomUUID(), type, question: '', options: ['', ''], seconds: 20, points: 1000, correct: null, chart: 'bars',
 })
 interface Doc { name: string; slides: EditSlide[] }
 
@@ -18,7 +19,7 @@ export default function Editor() {
       .order('position', { referencedTable: 'slides' }).maybeSingle().then(({ data }) => {
         if (!data) return setError('No se ha encontrado esta presentación.')
         const d: Doc = { name: data.name, slides: (data.slides as (EditSlide & { slide_answers: { correct: number } | null })[])
-          .map(({ slide_answers, id, type, question, options, seconds, points }) => ({ id, type, question, options, seconds, points, correct: slide_answers?.correct ?? null })) }
+          .map(({ slide_answers, id, type, question, options, seconds, points, chart }) => ({ id, type, question, options, seconds, points, chart, correct: slide_answers?.correct ?? null })) }
         latest.current = d; setDoc(d)
       })
   }, [id])
@@ -86,6 +87,8 @@ export default function Editor() {
         </div>)}
         {s.options.length < 6 && <button className="btn quiet" onClick={() => set(i, { options: [...s.options, ''] })}>Añadir opción</button>}
       </fieldset>
+      <fieldset><legend>Gráfica de resultados</legend><div className="row">{CHARTS.map(c => <label key={c.id} className="pick">
+        <input type="radio" name={`${s.id}-chart`} checked={s.chart === c.id} onChange={() => set(i, { chart: c.id })} /><ChartIcon id={c.id} />{c.name}</label>)}</div></fieldset>
       <div className="row">
         <label>Tiempo<select value={s.seconds} onChange={e => set(i, { seconds: +e.target.value })}>{[5, 10, 20, 30, 45, 60, 90, 120].map(n => <option key={n} value={n}>{n} segundos</option>)}</select></label>
         {s.type === 'quiz' && <label>Puntos<select value={s.points} onChange={e => set(i, { points: +e.target.value })}><option value={0}>Sin puntos</option><option value={1000}>1000</option><option value={2000}>2000 (doble)</option></select></label>}

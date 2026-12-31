@@ -15,6 +15,7 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Editor from './pages/Editor'
 import Present from './pages/Present'
+import Results from './pages/Results'
 
 function Admin() {
   const [session, setSession] = useState<Session | null>()
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root')!).render(<StrictMode><Deco /><HashRou
     <Route index element={<Dashboard />} />
     <Route path="editar/:id" element={<Editor />} />
     <Route path="presentar/:id" element={<Present />} />
+    <Route path="resultados/:id" element={<Results />} />
   </Route>
   <Route path="*" element={<Navigate to="/" replace />} />
 </Routes></HashRouter></StrictMode>)
